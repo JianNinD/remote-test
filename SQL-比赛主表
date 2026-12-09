@@ -1,0 +1,400 @@
+
+BEGIN;
+
+-- ========================================
+-- レースマスタ
+-- ========================================
+
+CREATE TABLE races (
+
+    -- ========================================
+    -- 01. レース基本情報
+    -- ========================================
+
+    -- 01. レースID
+    race_id BIGINT GENERATED ALWAYS AS IDENTITY
+        PRIMARY KEY,
+
+    -- 02. レース名
+    race_name VARCHAR(150),
+
+    -- 03. 開催日
+    race_date DATE NOT NULL,
+
+    -- 04. 発走予定時刻（日本時間）
+    scheduled_start_time TIME,
+
+    -- 05. 主催区分
+    organizer_code VARCHAR(5) NOT NULL,
+
+    -- 06. 競馬場コード
+    racecourse_code VARCHAR(10) NOT NULL,
+
+    -- 07. 開催回
+    meeting_no SMALLINT,
+
+    -- 08. 開催日次
+    meeting_day SMALLINT,
+
+    -- 09. レース番号
+    race_no SMALLINT NOT NULL,
+
+    -- 10. グレード
+    grade_code VARCHAR(10),
+
+    -- 11. 競走条件
+    race_class_code VARCHAR(20),
+
+    -- 12. 馬場種別
+    surface_code VARCHAR(10) NOT NULL,
+
+    -- 13. 競走距離（メートル）
+    distance_m SMALLINT NOT NULL,
+
+    -- 14. 馬場状態
+    track_condition_code VARCHAR(10),
+
+    -- 15. レース系列コード
+    race_series_code VARCHAR(30),
+
+    -- 16. レース状態
+    race_status VARCHAR(20) NOT NULL
+        DEFAULT 'SCHEDULED',
+
+
+    -- ========================================
+    -- 02. 本賞金（円）
+    -- ========================================
+
+    -- 17. 1着本賞金
+    prize_1st BIGINT,
+
+    -- 18. 2着本賞金
+    prize_2nd BIGINT,
+
+    -- 19. 3着本賞金
+    prize_3rd BIGINT,
+
+    -- 20. 4着本賞金
+    prize_4th BIGINT,
+
+    -- 21. 5着本賞金
+    prize_5th BIGINT,
+
+
+    -- ========================================
+    -- 03. 付加賞（円）
+    -- ========================================
+
+    -- 22. 1着付加賞
+    added_prize_1st BIGINT,
+
+    -- 23. 2着付加賞
+    added_prize_2nd BIGINT,
+
+    -- 24. 3着付加賞
+    added_prize_3rd BIGINT,
+
+
+    -- ========================================
+    -- 04. システム管理情報
+    -- ========================================
+
+    -- 25. 作成日時
+    created_at TIMESTAMPTZ NOT NULL
+        DEFAULT CURRENT_TIMESTAMP,
+
+    -- 26. 更新日時
+    updated_at TIMESTAMPTZ NOT NULL
+        DEFAULT CURRENT_TIMESTAMP,
+
+    -- 27. 最終同期日時
+    last_synced_at TIMESTAMPTZ,
+
+
+    -- ========================================
+    -- 05. データ制約
+    -- ========================================
+
+    -- レース重複防止
+    CONSTRAINT uq_races_identity
+        UNIQUE (
+            organizer_code,
+            race_date,
+            racecourse_code,
+            race_no
+        ),
+
+    -- 主催区分チェック
+    CONSTRAINT chk_races_organizer
+        CHECK (
+            organizer_code IN (
+                'JRA',
+                'NAR'
+            )
+        ),
+
+    -- レース番号チェック
+    CONSTRAINT chk_races_race_no
+        CHECK (race_no > 0),
+
+    -- 開催回チェック
+    CONSTRAINT chk_races_meeting_no
+        CHECK (meeting_no > 0),
+
+    -- 開催日次チェック
+    CONSTRAINT chk_races_meeting_day
+        CHECK (meeting_day > 0),
+
+    -- グレードチェック
+    CONSTRAINT chk_races_grade
+        CHECK (
+            grade_code IN (
+                'G1',
+                'G2',
+                'G3',
+                'JPN1',
+                'JPN2',
+                'JPN3',
+                'UNGRADED'
+            )
+        ),
+
+    -- 競走条件チェック
+    CONSTRAINT chk_races_class
+        CHECK (
+            race_class_code IN (
+                'NEWCOMER',
+                'MAIDEN',
+                '1WIN',
+                '2WIN',
+                '3WIN',
+                'OPEN',
+                'LISTED'
+            )
+        ),
+
+    -- 馬場種別チェック
+    CONSTRAINT chk_races_surface
+        CHECK (
+            surface_code IN (
+                'TURF',
+                'DIRT'
+            )
+        ),
+
+    -- 競走距離チェック
+    CONSTRAINT chk_races_distance
+        CHECK (distance_m > 0),
+
+    -- 馬場状態チェック
+    CONSTRAINT chk_races_track_condition
+        CHECK (
+            track_condition_code IN (
+                'FIRM',
+                'GOOD',
+                'SOFT',
+                'HEAVY'
+            )
+        ),
+
+    -- レース状態チェック
+    CONSTRAINT chk_races_status
+        CHECK (
+            race_status IN (
+                'SCHEDULED',
+                'POSTPONED',
+                'PROVISIONAL',
+                'FINAL',
+                'CANCELLED'
+            )
+        ),
+
+    -- 地方競馬の対象レース制限
+    CONSTRAINT chk_races_nar_scope
+        CHECK (
+            organizer_code <> 'NAR'
+            OR (
+                grade_code IS NOT NULL
+                AND grade_code IN (
+                    'G1',
+                    'JPN1',
+                    'JPN2',
+                    'JPN3'
+                )
+            )
+        ),
+
+    -- 賞金金額チェック
+    CONSTRAINT chk_races_prizes
+        CHECK (
+            prize_1st >= 0
+            AND prize_2nd >= 0
+            AND prize_3rd >= 0
+            AND prize_4th >= 0
+            AND prize_5th >= 0
+            AND added_prize_1st >= 0
+            AND added_prize_2nd >= 0
+            AND added_prize_3rd >= 0
+        )
+
+);
+
+
+-- ========================================
+-- 06. テーブル・カラムコメント
+-- ========================================
+
+COMMENT ON TABLE races
+    IS 'レースマスタ（平地競走のみ）';
+
+COMMENT ON COLUMN races.race_id
+    IS 'レースID';
+
+COMMENT ON COLUMN races.race_name
+    IS 'レース名';
+
+COMMENT ON COLUMN races.race_date
+    IS '開催日';
+
+COMMENT ON COLUMN races.scheduled_start_time
+    IS '発走予定時刻（日本時間）';
+
+COMMENT ON COLUMN races.organizer_code
+    IS '主催区分（JRA:中央、NAR:地方）';
+
+COMMENT ON COLUMN races.racecourse_code
+    IS '競馬場コード';
+
+COMMENT ON COLUMN races.meeting_no
+    IS '開催回';
+
+COMMENT ON COLUMN races.meeting_day
+    IS '開催日次';
+
+COMMENT ON COLUMN races.race_no
+    IS 'レース番号';
+
+COMMENT ON COLUMN races.grade_code
+    IS 'グレード（G1～G3、JPN1～JPN3、未格付重賞）';
+
+COMMENT ON COLUMN races.race_class_code
+    IS '競走条件';
+
+COMMENT ON COLUMN races.surface_code
+    IS '馬場種別（TURF:芝、DIRT:ダート）';
+
+COMMENT ON COLUMN races.distance_m
+    IS '競走距離（メートル）';
+
+COMMENT ON COLUMN races.track_condition_code
+    IS '馬場状態';
+
+COMMENT ON COLUMN races.race_series_code
+    IS 'レース系列コード';
+
+COMMENT ON COLUMN races.race_status
+    IS 'レース状態';
+
+COMMENT ON COLUMN races.prize_1st
+    IS '1着本賞金（円）';
+
+COMMENT ON COLUMN races.prize_2nd
+    IS '2着本賞金（円）';
+
+COMMENT ON COLUMN races.prize_3rd
+    IS '3着本賞金（円）';
+
+COMMENT ON COLUMN races.prize_4th
+    IS '4着本賞金（円）';
+
+COMMENT ON COLUMN races.prize_5th
+    IS '5着本賞金（円）';
+
+COMMENT ON COLUMN races.added_prize_1st
+    IS '1着付加賞（円）';
+
+COMMENT ON COLUMN races.added_prize_2nd
+    IS '2着付加賞（円）';
+
+COMMENT ON COLUMN races.added_prize_3rd
+    IS '3着付加賞（円）';
+
+COMMENT ON COLUMN races.created_at
+    IS '作成日時';
+
+COMMENT ON COLUMN races.updated_at
+    IS '更新日時';
+
+COMMENT ON COLUMN races.last_synced_at
+    IS '最終同期日時';
+
+
+-- ========================================
+-- 07. インデックス
+-- ========================================
+
+-- 開催日検索
+CREATE INDEX idx_races_date
+    ON races (race_date);
+
+-- 競馬場別検索
+CREATE INDEX idx_races_racecourse
+    ON races (racecourse_code, race_date);
+
+-- 重賞レース検索
+CREATE INDEX idx_races_grade
+    ON races (grade_code, race_date)
+    WHERE grade_code IS NOT NULL;
+
+-- レース系列検索
+CREATE INDEX idx_races_series
+    ON races (race_series_code, race_date)
+    WHERE race_series_code IS NOT NULL;
+
+-- レース状態検索
+CREATE INDEX idx_races_status
+    ON races (race_status, race_date);
+
+
+-- ========================================
+-- 08. 更新日時自動更新
+-- ========================================
+
+CREATE OR REPLACE FUNCTION update_races_timestamp()
+RETURNS TRIGGER AS $$
+BEGIN
+
+    IF (
+        to_jsonb(NEW) - ARRAY[
+            'updated_at',
+            'last_synced_at'
+        ]
+    ) IS DISTINCT FROM (
+        to_jsonb(OLD) - ARRAY[
+            'updated_at',
+            'last_synced_at'
+        ]
+    ) THEN
+
+        NEW.updated_at = CURRENT_TIMESTAMP;
+
+    ELSE
+
+        NEW.updated_at = OLD.updated_at;
+
+    END IF;
+
+    RETURN NEW;
+
+END;
+$$ LANGUAGE plpgsql;
+
+
+CREATE TRIGGER trg_races_updated_at
+BEFORE UPDATE ON races
+FOR EACH ROW
+EXECUTE FUNCTION update_races_timestamp();
+
+
+COMMIT;
