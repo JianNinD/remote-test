@@ -1,0 +1,167 @@
+
+CREATE TABLE horses (
+
+    -- 01. 馬ID（血統登録番号）
+    horse_id VARCHAR(10) PRIMARY KEY,
+
+    -- 02. 馬名
+    horse_name_ja VARCHAR(100) NOT NULL,
+
+    -- 03. 欧字馬名
+    horse_name_en VARCHAR(150),
+
+    -- 04. 生年月日
+    birth_date DATE NOT NULL,
+
+    -- 05. 性別
+    sex_code VARCHAR(10) NOT NULL,
+
+    -- 06. 毛色
+    coat_color_code VARCHAR(10) NOT NULL,
+
+    -- 07. 生産国
+    foaling_country_code CHAR(3),
+
+    -- 08. 父馬
+    sire_name VARCHAR(150),
+
+    -- 09. 母馬
+    dam_name VARCHAR(150),
+
+    -- 10. 母父
+    damsire_name VARCHAR(150),
+
+    -- 11. 生産者
+    breeder_name VARCHAR(150),
+
+    -- 12. 馬名の由来
+    name_origin TEXT,
+
+    -- 13. 中央在籍区分
+    registration_status SMALLINT NOT NULL,
+
+    -- 14. 調教師ID
+    trainer_id BIGINT,
+
+    -- 15. 所属トレセン
+    training_center_code VARCHAR(10),
+
+    -- 16. 馬アバターID
+    avatar_id BIGINT NOT NULL,
+
+    -- 17. 在籍確認日時
+    registration_checked_at TIMESTAMPTZ NOT NULL,
+
+    -- 18. 作成日時
+    created_at TIMESTAMPTZ NOT NULL
+        DEFAULT CURRENT_TIMESTAMP,
+
+    -- 19. 更新日時
+    updated_at TIMESTAMPTZ NOT NULL
+        DEFAULT CURRENT_TIMESTAMP,
+
+    -- 20. 最終同期日時
+    last_synced_at TIMESTAMPTZ,
+
+
+    -- 馬ID形式チェック
+    CONSTRAINT chk_horses_id
+        CHECK (horse_id ~ '^[0-9]{10}$'),
+
+    -- 性別チェック
+    CONSTRAINT chk_horses_sex
+        CHECK (sex_code IN ('M', 'F', 'G')),
+
+    -- 毛色チェック
+    CONSTRAINT chk_horses_coat_color
+        CHECK (
+            coat_color_code IN (
+                'BAY',
+                'DARK_BAY',
+                'BROWN',
+                'BLACK',
+                'CHESTNUT',
+                'DARK_CHEST',
+                'GRAY',
+                'WHITE'
+            )
+        ),
+
+    -- 中央在籍区分チェック
+    CONSTRAINT chk_horses_registration
+        CHECK (registration_status IN (0, 1)),
+
+    -- 所属トレセンチェック
+    CONSTRAINT chk_horses_training_center
+        CHECK (
+            training_center_code IN ('MIHO', 'RITTO')
+        )
+
+);
+
+
+
+
+COMMENT ON TABLE horses
+    IS '競走馬マスタ';
+
+COMMENT ON COLUMN horses.horse_id
+    IS '馬ID（血統登録番号）';
+
+COMMENT ON COLUMN horses.horse_name_ja
+    IS '馬名';
+
+COMMENT ON COLUMN horses.horse_name_en
+    IS '欧字馬名';
+
+COMMENT ON COLUMN horses.birth_date
+    IS '生年月日';
+
+COMMENT ON COLUMN horses.sex_code
+    IS '性別（M:牡馬、F:牝馬、G:セン馬）';
+
+COMMENT ON COLUMN horses.coat_color_code
+    IS '毛色';
+
+COMMENT ON COLUMN horses.foaling_country_code
+    IS '生産国コード';
+
+COMMENT ON COLUMN horses.sire_name
+    IS '父馬';
+
+COMMENT ON COLUMN horses.dam_name
+    IS '母馬';
+
+COMMENT ON COLUMN horses.damsire_name
+    IS '母父';
+
+COMMENT ON COLUMN horses.breeder_name
+    IS '生産者';
+
+COMMENT ON COLUMN horses.name_origin
+    IS '馬名の由来';
+
+COMMENT ON COLUMN horses.registration_status
+    IS '中央在籍区分（1:中央在籍、0:その他）';
+
+COMMENT ON COLUMN horses.trainer_id
+    IS '調教師ID';
+
+COMMENT ON COLUMN horses.training_center_code
+    IS '所属トレセン（MIHO:美浦、RITTO:栗東）';
+
+COMMENT ON COLUMN horses.avatar_id
+    IS '馬アバターID';
+
+COMMENT ON COLUMN horses.registration_checked_at
+    IS '在籍確認日時';
+
+COMMENT ON COLUMN horses.created_at
+    IS '作成日時';
+
+COMMENT ON COLUMN horses.updated_at
+    IS '更新日時';
+
+COMMENT ON COLUMN horses.last_synced_at
+    IS '最終同期日時';
+
